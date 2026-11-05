@@ -14,3 +14,7 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 .DS_Store
+
+# FASE 0 (card 0566d45d): snapshots EverMem congelados (~24MB datos locales) — MANIFEST.json sí se versiona
+benchmarks/frozen/*.json
+!benchmarks/frozen/MANIFEST.json

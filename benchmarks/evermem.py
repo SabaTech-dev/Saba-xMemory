@@ -18,14 +18,22 @@ Usage:
 
 import argparse
 import json
+import os
+from pathlib import Path
 
 from common import DATA_DIR, TOP_K, BenchRunner, fail, save_results, summarize
 
 BASE_URL = "https://huggingface.co/datasets/EverMind-AI/EverMemBench-Dynamic/resolve/main"
 TOPICS = ["01", "02", "03", "04", "05"]
 
+# FASE 0 (card 0566d45d): snapshot congelado = baseline de regresión reproducible.
+FROZEN_DIR = Path(__file__).parent / "frozen"
+
 
 def fetch(topic: str, kind: str) -> dict | list:
+    frozen = FROZEN_DIR / f"evermem_{kind}_{topic}.json"
+    if frozen.exists() and not os.environ.get("XM_EVERMEM_NO_FROZEN"):
+        return json.loads(frozen.read_text())
     path = DATA_DIR / f"evermem_{kind}_{topic}.json"
     if not path.exists():
         import requests

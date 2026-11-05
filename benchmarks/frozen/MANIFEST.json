@@ -1,0 +1,56 @@
+{
+  "frozenAtUtc": "2026-11-05T01:12:02.135700+00:00",
+  "source": "https://huggingface.co/datasets/EverMind-AI/EverMemBench-Dynamic/resolve/main",
+  "files": {
+    "evermem_dialogue_01.json": {
+      "sha256": "16e4fc66c47eb742cc75097ab5ea6d95e1fae8963841391e58a8e4ec35ace2dc",
+      "bytes": 4297448,
+      "sourceUrl": "https://huggingface.co/datasets/EverMind-AI/EverMemBench-Dynamic/resolve/main/01/dialogue.json"
+    },
+    "evermem_dialogue_02.json": {
+      "sha256": "37008035d1f7804a12079e4475f612a2b194b3c1c321c7a674e50d8ee57f4e0f",
+      "bytes": 4269292,
+      "sourceUrl": "https://huggingface.co/datasets/EverMind-AI/EverMemBench-Dynamic/resolve/main/02/dialogue.json"
+    },
+    "evermem_dialogue_03.json": {
+      "sha256": "eeb18a989e6b4f59ae23d91fcc69d8ddbee8c917793c81ae623ecee9388dc8b5",
+      "bytes": 4370338,
+      "sourceUrl": "https://huggingface.co/datasets/EverMind-AI/EverMemBench-Dynamic/resolve/main/03/dialogue.json"
+    },
+    "evermem_dialogue_04.json": {
+      "sha256": "3870ce44dfef56cebdc0236c19825eb0c5ea84e028b466e9f9fdb59349cbd56c",
+      "bytes": 4216786,
+      "sourceUrl": "https://huggingface.co/datasets/EverMind-AI/EverMemBench-Dynamic/resolve/main/04/dialogue.json"
+    },
+    "evermem_dialogue_05.json": {
+      "sha256": "0434cd414d01ed4fb22e37c016ee647c3d0ea5e94fe1edf7d72dcf4ae42158e8",
+      "bytes": 4247034,
+      "sourceUrl": "https://huggingface.co/datasets/EverMind-AI/EverMemBench-Dynamic/resolve/main/05/dialogue.json"
+    },
+    "evermem_qa_01.json": {
+      "sha256": "358e22d138e24c5e655fc2c09e7f63e22e25603a065d65c946ab30ed57884d3c",
+      "bytes": 1248210,
+      "sourceUrl": "https://huggingface.co/datasets/EverMind-AI/EverMemBench-Dynamic/resolve/main/01/qa_01.json"
+    },
+    "evermem_qa_02.json": {
+      "sha256": "46ac2dbe2e88b0752f9777feae4c430b033137dd84f1fe1bd749338dc4b1b446",
+      "bytes": 1199366,
+      "sourceUrl": "https://huggingface.co/datasets/EverMind-AI/EverMemBench-Dynamic/resolve/main/02/qa_02.json"
+    },
+    "evermem_qa_03.json": {
+      "sha256": "81b35a8349bdbfb0f5232dfb00a48779170f3eaa2b499ad5b09de5704c19d9e7",
+      "bytes": 1180153,
+      "sourceUrl": "https://huggingface.co/datasets/EverMind-AI/EverMemBench-Dynamic/resolve/main/03/qa_03.json"
+    },
+    "evermem_qa_04.json": {
+      "sha256": "47579156659cdedab6419d5ffa2f3030ca2a917bd3c3f134eaf16db318769797",
+      "bytes": 1232351,
+      "sourceUrl": "https://huggingface.co/datasets/EverMind-AI/EverMemBench-Dynamic/resolve/main/04/qa_04.json"
+    },
+    "evermem_qa_05.json": {
+      "sha256": "2e5038135dcc6f8ae98b3bcbf956f0d03f9086335436c84504552a2124910d2b",
+      "bytes": 1266310,
+      "sourceUrl": "https://huggingface.co/datasets/EverMind-AI/EverMemBench-Dynamic/resolve/main/05/qa_05.json"
+    }
+  }
+}
