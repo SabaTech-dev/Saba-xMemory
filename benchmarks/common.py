@@ -25,6 +25,8 @@ import json
 import os
 import sys
 import time
+import urllib.error
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Optional
@@ -48,6 +50,50 @@ EMBED_MODEL = os.environ.get("XM_EMBED_MODEL", "mi-nomic-embed-text-v2-moe")
 
 TOP_K = int(os.environ.get("XM_TOP_K", "20"))
 EMBED_DIM = 768
+
+
+def _key_from_file(path: str) -> str:
+    """Read the first line of a credential file (systemd RuntimeDirectory)."""
+    if not path or not os.path.isfile(path):
+        return ""
+    try:
+        return Path(path).read_text().strip().splitlines()[0].strip()
+    except (OSError, IndexError):
+        return ""
+
+
+# FASE 0 stack keys (card eedb5c3c): resolve from credential files when the
+# key was not exported directly. Values are never logged.
+if not LLM_API_KEY:
+    LLM_API_KEY = _key_from_file(os.environ.get("XM_LLM_API_KEY_FILE", ""))
+if not EMBED_API_KEY:
+    EMBED_API_KEY = _key_from_file(
+        os.environ.get(
+            "XM_EMBED_API_KEY_FILE",
+            "/run/credentials/llama-embeddings-memory.service/llama_mem_keys",
+        )
+    )
+
+# Stack reranker (:8005, Qwen3-Reranker-0.6B) — measured pipeline stage so the
+# re-bench after the sister-card quick-win (custom reranker instruction) is
+# actually observable. XM_RERANKER=0 disables the stage (pure vector recall).
+RERANK_BASE_URL = os.environ.get("XM_RERANK_BASE_URL", "http://127.0.0.1:8005/v1")
+RERANK_MODEL = os.environ.get(
+    "XM_RERANK_MODEL", "/srv/llm-models/qmd/qwen3-reranker-0.6b-q8_0.gguf"
+)
+RERANK_TOP_N = int(os.environ.get("XM_RERANK_TOP_N", "8"))
+RERANKER_ENABLED = os.environ.get("XM_RERANKER", "1").strip().lower() in (
+    "1",
+    "true",
+    "on",
+    "yes",
+)
+RERANK_API_KEY = _key_from_file(
+    os.environ.get(
+        "XM_RERANK_API_KEY_FILE",
+        "/run/credentials/llama-rerank.service/llama_rerank_keys",
+    )
+)
 
 # Degraded mode (FASE 0, card eedb5c3c): measure retrieval only — recall@k via
 # evidence/answer-containment and latency percentiles — skipping the LLM
@@ -90,6 +136,39 @@ def chat(model: str, prompt: str, client: OpenAI, max_retries: int = 4) -> str:
             if attempt == max_retries - 1:
                 return f"__ERROR__: {e}"
             time.sleep(2**attempt)
+
+
+def rerank_documents(query: str, documents: list[str]) -> tuple[list[int], float, str]:
+    """Rerank candidate documents via the stack reranker (:8005).
+
+    Returns (ordered_indices_by_relevance_desc, latency_ms, error).
+    On failure returns the identity order plus an error string: the baseline
+    must degrade to pure vector recall, never die.
+    """
+    payload = json.dumps(
+        {"model": RERANK_MODEL, "query": query, "documents": documents}
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        RERANK_BASE_URL.rstrip("/") + "/rerank",
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {RERANK_API_KEY}",
+        },
+        method="POST",
+    )
+    t0 = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except (OSError, ValueError) as exc:
+        return list(range(len(documents))), (time.time() - t0) * 1000.0, str(exc)
+    latency_ms = (time.time() - t0) * 1000.0
+    ranked = sorted(
+        data.get("results", []),
+        key=lambda r: -float(r.get("relevance_score", 0.0)),
+    )
+    return [int(r["index"]) for r in ranked], latency_ms, ""
 
 
 class BenchRunner:
@@ -179,10 +258,19 @@ class BenchRunner:
     ) -> dict:
         q_emb = self.embedder.embed(question)
         result = self.bank.recall(question, top_k=top_k or TOP_K, query_embedding=q_emb)
+        memories = result.memories
+        rerank_ms: Optional[float] = None
+        rerank_error = ""
+        if RERANKER_ENABLED and len(memories) > 1:
+            order, rerank_ms, rerank_error = rerank_documents(
+                question, [m.text for m in memories]
+            )
+            if not rerank_error:
+                memories = [memories[i] for i in order][:RERANK_TOP_N]
         if self.expand:
-            expanded = self.expand_neighbors(result.memories)
+            expanded = self.expand_neighbors(memories)
         else:
-            expanded = [(m.text, m.context, False) for m in result.memories]
+            expanded = [(m.text, m.context, False) for m in memories]
         memories_block = (
             "\n".join(
                 f"- ({'neighbor context' if is_nb else 'memory'}) [{ctx}] {text}"
@@ -205,8 +293,11 @@ class BenchRunner:
         answer = chat(ANSWER_MODEL, prompt, self.client)
         return {
             "answer": answer,
-            "retrieved": [m.text for m in result.memories],
+            "retrieved": [m.text for m in memories],
             "latency_ms": result.latency_ms,
+            "rerank_ms": rerank_ms,
+            "rerank_error": rerank_error,
+            "n_after_rerank": len(memories),
         }
 
     def judge(self, question: str, reference: str, predicted: str) -> tuple[bool, bool]:
@@ -271,6 +362,8 @@ class BenchRunner:
                     "correct": correct,
                     "category": item.get("category"),
                     "n_retrieved": len(ans["retrieved"]),
+                    "rerank_ms": ans.get("rerank_ms"),
+                    "rerank_error": ans.get("rerank_error", ""),
                     "error": ans["answer"].startswith("__ERROR__"),
                     "judge_error": judge_error,
                 }
@@ -315,6 +408,26 @@ class BenchRunner:
         return records, time.time() - start
 
 
+def stack_config() -> dict:
+    """FASE 0 stack snapshot (card eedb5c3c): providers + reranker stage that
+    the baseline ran against. No secrets — endpoints and model ids only."""
+    return {
+        "llm_base_url": LLM_BASE_URL,
+        "llm_model": ANSWER_MODEL,
+        "judge_model": JUDGE_MODEL,
+        "embed_base_url": EMBED_BASE_URL,
+        "embed_model": EMBED_MODEL,
+        "embed_dim": EMBED_DIM,
+        "top_k": TOP_K,
+        "reranker": {
+            "enabled": RERANKER_ENABLED,
+            "base_url": RERANK_BASE_URL if RERANKER_ENABLED else None,
+            "model": RERANK_MODEL if RERANKER_ENABLED else None,
+            "top_n": RERANK_TOP_N if RERANKER_ENABLED else None,
+        },
+    }
+
+
 def summarize(records: list[dict], category_key: str = "category") -> dict:
     total = [r for r in records if r is not None]
     correct = sum(1 for r in total if r["correct"])
@@ -349,6 +462,8 @@ def summarize(records: list[dict], category_key: str = "category") -> dict:
 
 def save_results(name: str, payload: dict) -> Path:
     RESULTS_DIR.mkdir(exist_ok=True, parents=True)
+    payload = dict(payload)
+    payload.setdefault("stack", stack_config())
     out = RESULTS_DIR / f"{name}_{time.strftime('%Y%m%d_%H%M%S')}.json"
     out.write_text(json.dumps(payload, indent=2, ensure_ascii=False))
     print(f"Results saved: {out}")

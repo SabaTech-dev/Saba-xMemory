@@ -31,6 +31,18 @@ done
 
 PY="${PYTHON:-python3}"
 
+# FASE 0 frozen stack config (card eedb5c3c): the baseline measures the
+# production memory-stack services (:8006 embeddings, :8005 reranker,
+# :8009 serving). Defaults below; overridable via environment.
+[ -f "$SCRIPT_DIR/stack_env.sh" ] && source "$SCRIPT_DIR/stack_env.sh"
+export XM_LLM_BASE_URL="${XM_LLM_BASE_URL:-http://127.0.0.1:8009/v1}"
+export XM_EMBED_BASE_URL="${XM_EMBED_BASE_URL:-http://127.0.0.1:8006/v1}"
+export XM_EMBED_MODEL="${XM_EMBED_MODEL:-/home/joker/llm/models/embeddings/embeddinggemma-300m-qat-Q8_0.gguf}"
+export XM_EMBED_API_KEY_FILE="${XM_EMBED_API_KEY_FILE:-/run/credentials/llama-embeddings-memory.service/llama_mem_keys}"
+export XM_RERANK_API_KEY_FILE="${XM_RERANK_API_KEY_FILE:-/run/credentials/llama-rerank.service/llama_rerank_keys}"
+export XM_RERANKER="${XM_RERANKER:-1}"
+export PYTHONUNBUFFERED="1"
+
 if [[ $SMOKE -eq 1 ]]; then
   "$PY" evermem.py --smoke
   "$PY" locomo.py --smoke
