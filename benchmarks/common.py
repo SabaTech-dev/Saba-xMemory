@@ -244,7 +244,24 @@ class BenchRunner:
         """Store one memory unit per message. Each message needs 'text';
         optional 'context'. Returns ingest seconds."""
         start = time.time()
-        texts = [m["text"] for m in messages]
+        # FASE 0 guard (card eedb5c3c): texts over the embedding ctx (2048 tok
+        # on :8006) make llama-server return 500 and kill the whole ingest
+        # (seen live: LME-S haystack unit at 2689 tok). Truncate to a
+        # conservative char budget — the stored unit IS the embedded unit.
+        truncated = 0
+        texts = []
+        for m in messages:
+            t = m["text"]
+            if len(t) > 7000:
+                t = t[:7000]
+                truncated += 1
+            texts.append(t)
+            m["text"] = t
+        if truncated:
+            print(
+                f"  [ingest] {truncated} unit(s) truncated to 7000 chars (embed ctx limit)",
+                flush=True,
+            )
         embeddings: list[list[float]] = []
         for i in range(0, len(texts), batch_size):
             embeddings.extend(self.embedder.embed_batch(texts[i : i + batch_size]))
