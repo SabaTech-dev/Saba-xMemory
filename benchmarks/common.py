@@ -265,8 +265,38 @@ class BenchRunner:
                 flush=True,
             )
         embeddings: list[list[float]] = []
+
+        def embed_range(lo: int, hi: int, depth: int = 0) -> None:
+            """Embed texts[lo:hi] bisecting on failure. A single unit that
+            still 500s (token-dense over-ctx text) is halved until it embeds
+            (min 400 chars) and the stored text is updated to match — the
+            baseline must degrade, never die (card eedb5c3c)."""
+            if hi <= lo:
+                return
+            batch = texts[lo:hi]
+            try:
+                embeddings.extend(self.embedder.embed_batch(batch))
+                return
+            except Exception:
+                if hi - lo == 1:
+                    t = texts[lo]
+                    while len(t) > 400:
+                        t = t[: len(t) // 2]
+                        try:
+                            embeddings.extend(self.embedder.embed_batch([t]))
+                            messages[lo]["text"] = t
+                            return
+                        except Exception:
+                            continue
+                    raise
+                if depth > 8:
+                    raise
+                mid = lo + (hi - lo) // 2
+                embed_range(lo, mid, depth + 1)
+                embed_range(mid, hi, depth + 1)
+
         for i in range(0, len(texts), batch_size):
-            embeddings.extend(self.embedder.embed_batch(texts[i : i + batch_size]))
+            embed_range(i, min(i + batch_size, len(texts)))
         for m, emb in zip(messages, embeddings):
             self.bank.retain(m["text"], context=m.get("context", ""), embedding=emb)
         self.index_adjacency(messages)
