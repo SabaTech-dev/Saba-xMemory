@@ -129,7 +129,9 @@ def chat(model: str, prompt: str, client: OpenAI, max_retries: int = 4) -> str:
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0,
-                max_tokens=300,
+                # XM_LLM_MAX_TOKENS: 300 por defecto (QA cortas). Subir (p.ej. 2048) para
+                # LLMs reasoning — el reasoning consume presupuesto y deja content vacío.
+                max_tokens=int(os.environ.get("XM_LLM_MAX_TOKENS", "300")),
             )
             return (resp.choices[0].message.content or "").strip()
         except Exception as e:  # noqa: BLE001
@@ -252,14 +254,14 @@ class BenchRunner:
         texts = []
         for m in messages:
             t = m["text"]
-            if len(t) > 7000:
-                t = t[:7000]
+            if len(t) > 4000:
+                t = t[:4000]
                 truncated += 1
             texts.append(t)
             m["text"] = t
         if truncated:
             print(
-                f"  [ingest] {truncated} unit(s) truncated to 7000 chars (embed ctx limit)",
+                f"  [ingest] {truncated} unit(s) truncated to 4000 chars (embed ctx limit)",
                 flush=True,
             )
         embeddings: list[list[float]] = []
