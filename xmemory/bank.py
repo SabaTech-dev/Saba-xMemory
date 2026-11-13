@@ -6,6 +6,7 @@ Provides high-level operations: retain, recall, list, stats, consolidate.
 
 import os
 import time
+from datetime import datetime, timedelta
 from typing import Optional
 
 import numpy as np
@@ -14,6 +15,7 @@ from pgvector.psycopg import register_vector
 
 from xmemory.embeddings import EmbeddingProvider, HashEmbeddingProvider, get_provider
 from xmemory.models import Memory, MemoryStats, RecallResult, RetainRequest, RetainResult
+from xmemory.time_aware import TimeWindow
 
 # Cosine similarity above which two retrieved memories are considered
 # near-duplicates and collapsed into one (see docs/architecture.md, dedup logic).
@@ -117,6 +119,7 @@ class MemoryBank:
         tags: Optional[list[str]] = None,
         embedding: Optional[list[float]] = None,
         confidence: Optional[float] = None,
+        mentioned_at: Optional[datetime] = None,
     ) -> RetainResult:
         """
         Store a new memory.
@@ -138,8 +141,8 @@ class MemoryBank:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO memory_units (bank_id, text, fact_type, context, tags, embedding, confidence_score)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                INSERT INTO memory_units (bank_id, text, fact_type, context, tags, embedding, confidence_score, mentioned_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, COALESCE(%s, NOW()))
                 RETURNING id
                 """,
                 (
@@ -150,6 +153,7 @@ class MemoryBank:
                     tags,
                     np.asarray(embedding, dtype=np.float32) if embedding is not None else None,
                     confidence,
+                    mentioned_at,
                 ),
             )
             row = cur.fetchone()
@@ -170,6 +174,7 @@ class MemoryBank:
         query_embedding: Optional[list[float]] = None,
         fact_types: Optional[list[str]] = None,
         search: str = "auto",
+        time_window: Optional["TimeWindow"] = None,
     ) -> RecallResult:
         """
         Semantic search for relevant memories.
@@ -285,6 +290,21 @@ class MemoryBank:
                 add_leg(cur.fetchall())
 
         fused = sorted(ranked.items(), key=lambda kv: kv[1][0], reverse=True)
+
+        # ── Time-aware (QW2, card 3313ab96-ruta xMemory / plan sota-2026-10-27) ──
+        # time_window strict → filtra solo memories dentro de la ventana temporal;
+        # no-strict → boost: las in-window al frente con +1.0 de score fusionado.
+        if time_window is not None:
+            def _in_tw(mem):
+                t = mem.mentioned_at or mem.created_at
+                return t is not None and time_window.start <= t < time_window.end
+            in_w = [(kv, item) for kv, item in fused if _in_tw(item[1])]
+            out_w = [(kv, item) for kv, item in fused if not _in_tw(item[1])]
+            if time_window.strict:
+                fused = in_w
+            elif in_w:
+                boosted = [(kv, (item[0][0] + 1.0, item[1])) for kv, item in in_w]
+                fused = sorted(boosted + out_w, key=lambda kv2: kv2[1][0], reverse=True)
 
         # Retrieval-time dedup: collapse near-identical memories so top-k slots
         # carry diverse evidence instead of repeated variants of one fact.

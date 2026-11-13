@@ -26,10 +26,13 @@ import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
 from openai import OpenAI
+
+from xmemory.time_aware import parse_time_expression
 
 from xmemory import MemoryBank
 from xmemory.embeddings import OpenAIEmbeddingProvider
@@ -161,13 +164,24 @@ class BenchRunner:
         for i in range(0, len(texts), batch_size):
             embeddings.extend(self.embedder.embed_batch(texts[i : i + batch_size]))
         for m, emb in zip(messages, embeddings):
-            self.bank.retain(m["text"], context=m.get("context", ""), embedding=emb)
+            ctx = m.get("context", "")
+            dia = ctx.rsplit("|", 1)[1].strip() if ctx and "|" in ctx else ""
+            mentioned_at = None
+            if dia:
+                try:
+                    mentioned_at = datetime.strptime(dia[:10], "%Y-%m-%d")
+                except ValueError:
+                    try:
+                        mentioned_at = datetime.fromisoformat(dia)
+                    except ValueError:
+                        mentioned_at = None
+            self.bank.retain(m["text"], context=ctx, embedding=emb, mentioned_at=mentioned_at)
         self.index_adjacency(messages)
         return time.time() - start
 
     def answer_question(self, question: str, options: Optional[list[str]]) -> dict:
         q_emb = self.embedder.embed(question)
-        result = self.bank.recall(question, top_k=TOP_K, query_embedding=q_emb)
+        result = self.bank.recall(question, top_k=TOP_K, query_embedding=q_emb, time_window=parse_time_expression(question))
         if self.expand:
             expanded = self.expand_neighbors(result.memories)
         else:
