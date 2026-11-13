@@ -95,6 +95,14 @@ RERANK_API_KEY = _key_from_file(
     )
 )
 
+# QW reranker (card 0566d45d): task instruction prepended to the query — the
+# Qwen3-Reranker documented format (+1-5% per Qwen). Empty string disables
+# (reverts to the bare-query baseline behavior).
+RERANK_INSTRUCTION = os.environ.get(
+    "XM_RERANK_INSTRUCTION",
+    "Given a web search query, retrieve relevant passages that answer the query",
+)
+
 # Degraded mode (FASE 0, card eedb5c3c): measure retrieval only — recall@k via
 # evidence/answer-containment and latency percentiles — skipping the LLM
 # answer + judge phases. Used when the serving endpoint (:8009) is down; the
@@ -147,6 +155,10 @@ def rerank_documents(query: str, documents: list[str]) -> tuple[list[int], float
     On failure returns the identity order plus an error string: the baseline
     must degrade to pure vector recall, never die.
     """
+    if RERANK_INSTRUCTION:
+        # Qwen3-Reranker documented format: instruction-aware query (+1-5% per
+        # Qwen; card 0566d45d quick-win). Reversible: XM_RERANK_INSTRUCTION="".
+        query = "<Instruct>: " + RERANK_INSTRUCTION + "\n<Query>: " + query
     payload = json.dumps(
         {"model": RERANK_MODEL, "query": query, "documents": documents}
     ).encode("utf-8")
