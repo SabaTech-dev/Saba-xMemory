@@ -98,10 +98,7 @@ RERANK_API_KEY = _key_from_file(
 # QW reranker (card 0566d45d): task instruction prepended to the query — the
 # Qwen3-Reranker documented format (+1-5% per Qwen). Empty string disables
 # (reverts to the bare-query baseline behavior).
-RERANK_INSTRUCTION = os.environ.get(
-    "XM_RERANK_INSTRUCTION",
-    "Given a web search query, retrieve relevant passages that answer the query",
-)
+RERANK_INSTRUCTION = os.environ.get("XM_RERANK_INSTRUCTION", "")
 
 # Degraded mode (FASE 0, card eedb5c3c): measure retrieval only — recall@k via
 # evidence/answer-containment and latency percentiles — skipping the LLM
