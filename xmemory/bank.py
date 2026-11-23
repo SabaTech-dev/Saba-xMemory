@@ -54,12 +54,17 @@ class MemoryBank:
         db_url: Optional[str] = None,
         embedding_dim: int = 384,
         embedding_provider: Optional[EmbeddingProvider] = None,
+        conn: Optional["psycopg.Connection"] = None,
     ):
         self.bank_id = bank_id
         self.db_url = db_url or os.environ.get("XMEMORY_DB_URL", "")
         self.embedding_dim = embedding_dim
         self._provider: Optional[EmbeddingProvider] = embedding_provider
-        self._conn: Optional[psycopg.Connection] = None
+        self._conn: Optional[psycopg.Connection] = conn
+        # Only connections opened by the bank itself are reconnected when
+        # closed; an injected connection is managed by its owner (tests,
+        # callers pooling connections).
+        self._owns_conn = conn is None
 
     @property
     def embedding_provider(self) -> Optional[EmbeddingProvider]:
@@ -83,7 +88,7 @@ class MemoryBank:
     # ─── Connection Management ────────────────────────────────────────
 
     def _get_conn(self) -> psycopg.Connection:
-        if self._conn is None or self._conn.closed:
+        if self._conn is None or (self._owns_conn and self._conn.closed):
             self._conn = psycopg.connect(self.db_url, autocommit=True)
             register_vector(self._conn)
         return self._conn
@@ -442,6 +447,19 @@ class MemoryBank:
                 (memory_id, self.bank_id),
             )
             return cur.rowcount > 0
+
+    # ─── Consolidate ───────────────────────────────────────────────────
+
+    def consolidate(self) -> dict:
+        """Consolidation pass v1: apply confidence decay (``evolve``) and
+        return post-consolidation bank stats.
+
+        Future passes (dedup/archiving) are roadmap (docs/architecture.md);
+        the MCP ``consolidate`` tool maps here.
+        """
+        evolved = self.evolve()
+        stats = self.stats()
+        return {"evolved": evolved, "stats": stats.model_dump(mode="json")}
 
     # ─── Evolve ────────────────────────────────────────────────────────
 
