@@ -48,6 +48,36 @@ CREATE INDEX IF NOT EXISTS idx_memory_embedding ON memory_units
     USING hnsw (embedding vector_cosine_ops)
     WITH (m = 16, ef_construction = 64);
 
+-- ─── Typed Agent Events (F3: fix/feature/decision) ─────────────────────
+-- Append-only event log (design: docs/design-projectmem-port.md P1/P2).
+-- Retirement happens via the supersedes pointer, resolved at read time;
+-- rows are never UPDATEd or DELETEd. Events are not embedded: reading is
+-- deterministic replay at zero vector cost (FTS over summary when needed).
+CREATE TABLE IF NOT EXISTS memory_events (
+    id         UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    bank_id    TEXT NOT NULL REFERENCES banks(bank_id) ON DELETE CASCADE,
+    type       TEXT NOT NULL CHECK (type IN ('fix', 'feature', 'decision')),
+    summary    TEXT NOT NULL,
+    outcome    TEXT NOT NULL CHECK (outcome IN ('worked', 'failed', 'partial')),
+    issue_id   TEXT DEFAULT '',
+    files      TEXT[] DEFAULT '{}',
+    supersedes UUID,
+    memory_ids TEXT[] DEFAULT '{}',
+    source     TEXT DEFAULT 'agent'
+        CHECK (source IN ('agent', 'git_post_commit', 'git_post_merge', 'manual')),
+    git_commit TEXT DEFAULT '',
+    timestamp  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Index for the deterministic precheck (<100ms target: one indexed scan of
+-- the bank's recent events, see xmemory/judgment.py).
+CREATE INDEX IF NOT EXISTS idx_events_bank_ts
+    ON memory_events(bank_id, timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_events_bank_type
+    ON memory_events(bank_id, type);
+CREATE INDEX IF NOT EXISTS idx_events_bank_outcome
+    ON memory_events(bank_id, outcome);
+
 -- ─── Memory Links (Knowledge Graph) ──────────────────────────────────
 CREATE TABLE IF NOT EXISTS memory_links (
     id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

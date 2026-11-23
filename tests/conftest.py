@@ -2,9 +2,96 @@
 Pytest fixtures for xMemory tests.
 """
 
-import pytest
+import shutil
+import subprocess
+from pathlib import Path
 from typing import Dict, Any
 from unittest.mock import MagicMock
+
+import pytest
+
+# Ephemeral integration database (created/dropped per session; isolated from
+# other services' databases on the local PostgreSQL instance).
+F3_DB_NAME = "xmemory_f3_smoke"
+F3_DB_URL = f"postgresql://joker@/{F3_DB_NAME}?host=/var/run/postgresql"
+
+
+def _sudo_psql(db: str, sql: str, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [
+            "sudo",
+            "-n",
+            "-u",
+            "postgres",
+            "psql",
+            "-d",
+            db,
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-At",
+            "-c",
+            sql,
+        ],
+        capture_output=True,
+        text=True,
+        check=check,
+    )
+
+
+@pytest.fixture(scope="session")
+def f3_db_url():
+    """Ephemeral PostgreSQL database with the full schema applied.
+
+    Skips the tests that use it when the local integration setup (psql +
+    passwordless sudo -u postgres) is not available, so the suite stays
+    green on machines without a database.
+    """
+    if not (shutil.which("sudo") and shutil.which("psql")):
+        pytest.skip("psql/sudo not available for integration database")
+    probe = subprocess.run(
+        ["sudo", "-n", "-u", "postgres", "psql", "-At", "-c", "select 1"],
+        capture_output=True,
+    )
+    if probe.returncode != 0:
+        pytest.skip("no passwordless sudo -u postgres access for integration database")
+
+    schema_path = Path(__file__).resolve().parent.parent / "sql" / "schema.sql"
+    try:
+        # template0 sidesteps the host's collation-version mismatch.
+        _sudo_psql("postgres", f"DROP DATABASE IF EXISTS {F3_DB_NAME}")
+        _sudo_psql(
+            "postgres",
+            f"CREATE DATABASE {F3_DB_NAME} OWNER joker TEMPLATE template0",
+        )
+        # Schema is applied as superuser (CREATE EXTENSION) via stdin: the
+        # postgres OS user cannot read files under /home/joker.
+        subprocess.run(
+            [
+                "sudo",
+                "-n",
+                "-u",
+                "postgres",
+                "psql",
+                "-d",
+                F3_DB_NAME,
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-f",
+                "-",
+            ],
+            input=schema_path.read_text(),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        _sudo_psql(
+            F3_DB_NAME,
+            "GRANT ALL ON ALL TABLES IN SCHEMA public TO joker; "
+            "GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO joker",
+        )
+        yield F3_DB_URL
+    finally:
+        _sudo_psql("postgres", f"DROP DATABASE IF EXISTS {F3_DB_NAME} WITH (FORCE)", check=False)
 
 
 @pytest.fixture(autouse=True)
