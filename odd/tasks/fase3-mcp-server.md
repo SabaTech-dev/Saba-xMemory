@@ -63,8 +63,11 @@ README. Termina en handoff como comentario en la card; NO workboard_complete.
 - T3 (S3, inline): `xmemory/mcp_server.py` — servidor JSON-RPC 2.0 stdio stdlib con
   las 4 tools; `MemoryBank.consolidate()`; entrypoint `python -m xmemory.mcp_server` +
   `[project.scripts] xmemory-mcp`; smoke subprocess real con BD efímera.
+  [completado — commit ce35e17; 17 passed (unit + smoke subprocess contra Postgres
+  real: initialize → tools/list → retain → recall full-text → precheck → consolidate)]
 - T4 (S4, inline): `docs/quickstart.md` (5-min), sección README, CHANGELOG 1.1.0,
-  exports estables en `xmemory/__init__.py`.
+  exports estables en `xmemory/__init__.py`. [completado — commit fc32632 + cleanup
+  11743d4; cobertura módulos F3: events 98%, judgment 100%, mcp_server 87%]
 
 ## Log
 
@@ -89,3 +92,16 @@ README. Termina en handoff como comentario en la card; NO workboard_complete.
   BD efímera `xmemory_f3_smoke` owner joker vía socket peer, creada y dropada por la
   fixture de smoke (aislada de BDs de otros servicios: engram/kanban/n8n/litellm
   intocadas).
+- L6 (2026-11-23): TDD evidencias — T1 RED (ModuleNotFoundError xmemory.events) →
+  GREEN 21 unit + 2 integración (commit 7fe8fde). T2 RED (ModuleNotFoundError
+  xmemory.judgment) → GREEN 14 passed; rendimiento medido p95=2.257ms / max=2.277ms
+  con 5000 eventos y 20 ficheros (commit 9b88e92). T3 RED → GREEN 17 passed; smoke
+  subprocess real; hallazgo: FK banks exige ensure_bank → server plug-and-play con
+  ensure_bank/ensure_table idempotentes (commit ce35e17). T4 docs+1.1.0 (fc32632).
+  Review pass: sin patrones sensibles en el diff, código muerto eliminado (11743d4).
+  Suite final: 73 passed + 1 FAILED pre-existente del baseline (documentado en L4),
+  20 skipped. Coverage F3: events 98% / judgment 100% / mcp_server 87% (total 93%).
+  Nota medición: coverage requiere preload de numpy (bug conocido coverage+numpy
+  en Python 3.14: "cannot load module more than once per process").
+- L7 (2026-11-23): handoff en card ff245026 (5 campos, convención 4c92ef30). Sin
+  merge/close; push de feat/fase3-mcp-server al remote; se ESPERA review de Alfred.
