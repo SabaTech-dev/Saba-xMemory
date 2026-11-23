@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] — 2026-11-23
+
+### Added
+- Typed agent events (F3): `xmemory.events` with `MemoryEvent`
+  (`fix` / `feature` / `decision`, outcome `worked`/`failed`/`partial`),
+  `issue_id` grouping, `supersedes` retirement resolved at read, and an
+  append-only `EventStore` over the new `memory_events` table (never
+  UPDATE/DELETE) with `list_events`, `recent_events` (indexed) and JSONL export.
+- Deterministic pre-action precheck (F3): `xmemory.judgment.precheck(store,
+  files, level)` warns when retrying an approach that already failed on the
+  same files; 3+ failures escalate to block at `level="block"`; high-churn
+  detection (4+ events on a file within the 7 most recent events). No LLM,
+  no network: p95 ≈ 2ms with 5,000 events (budget <100ms).
+- MCP stdio server (F3): `python -m xmemory.mcp_server` (or `xmemory-mcp`
+  console script) exposing `retain`, `recall`, `consolidate`, `precheck` via
+  zero-dependency JSON-RPC 2.0 over stdio; plug-and-play env-driven setup
+  (idempotent `ensure_bank`/`ensure_table`).
+- `MemoryBank.consolidate()`: consolidation pass v1 (confidence decay via
+  `evolve` + post-pass stats).
+- 5-minute quickstart: `docs/quickstart.md` (+ README section).
+- `MemoryBank` and `EventStore` accept an injected connection for testing.
+
 ## [Unreleased]
 
 ### Added

@@ -53,11 +53,13 @@ README. Termina en handoff como comentario en la card; NO workboard_complete.
 - T1 (S1, inline): `xmemory/events.py` — dataclass `MemoryEvent` (validación en
   `__post_init__`), `EventStore` (ensure_table/record/list_events/recent_events/
   export_jsonl, append-only estricto), `superseded_ids`/`active_events` en lectura;
-  tabla `memory_events` en `sql/schema.sql`. TDD.
+  tabla `memory_events` en `sql/schema.sql`. TDD. [completado — commit 7fe8fde;
+  21 unit + 2 integración BD real passed]
 - T2 (S2, inline): `xmemory/judgment.py` — `precheck()` determinista con thresholds
   del diseño (RECENT_DAYS=30, FAILED_ATTEMPT_BLOCK_COUNT=3, HIGH_CHURN_THRESHOLD=4,
   CHURN_WINDOW_COMMITS=7); warn por fallo previo, block por 3+, churn; test de
-  rendimiento p95 < 100ms con 5k eventos.
+  rendimiento p95 < 100ms con 5k eventos. [completado — commit 9b88e92; 14 passed,
+  evidencia p95=2.26ms / 5000 eventos / 20 archivos (44x bajo presupuesto)]
 - T3 (S3, inline): `xmemory/mcp_server.py` — servidor JSON-RPC 2.0 stdio stdlib con
   las 4 tools; `MemoryBank.consolidate()`; entrypoint `python -m xmemory.mcp_server` +
   `[project.scripts] xmemory-mcp`; smoke subprocess real con BD efímera.

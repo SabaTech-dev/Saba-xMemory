@@ -219,6 +219,35 @@ class TestBankConsolidate:
         assert out["stats"]["active_memories"] == 8
 
 
+class TestServeLoop:
+    def test_serve_writes_one_json_response_per_request_line(self):
+        import io
+
+        stdin = io.StringIO(
+            "\n"  # blank line: ignored
+            + json.dumps({"jsonrpc": "2.0", "id": 1, "method": "ping"})
+            + "\n"
+            + json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"})
+            + "\n"
+            + "not json\n"
+        )
+        stdout = io.StringIO()
+        make_server().serve(stdin=stdin, stdout=stdout)
+
+        lines = [json.loads(l) for l in stdout.getvalue().splitlines()]
+        assert lines[0] == {"jsonrpc": "2.0", "id": 1, "result": {}}
+        assert lines[1]["error"]["code"] == -32700
+        assert len(lines) == 2  # notification produced no output
+
+    def test_non_dict_message_is_invalid_request(self):
+        resp = make_server().handle_message(json.dumps([1, 2, 3]))
+        assert resp["error"]["code"] == -32600
+
+    def test_message_without_method_is_invalid_request(self):
+        resp = make_server().handle_message(json.dumps({"jsonrpc": "2.0", "id": 9, "params": {}}))
+        assert resp["error"]["code"] == -32600
+
+
 class TestStdioSmoke:
     """Full subprocess smoke: startup + initialize + tools/list + live tool calls
     against the ephemeral integration database (AC: 'smoke de arranque + 1 tool

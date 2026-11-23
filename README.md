@@ -32,8 +32,10 @@ xMemory is a semantic memory framework for AI agents, enabling persistent, retri
 - **Retain**: store memories with confidence scores and embeddings (implemented in `MemoryBank.retain`)
 - **Recall**: semantic search with embedding similarity (implemented in `MemoryBank.recall`)
 - **Introspection**: listing, aggregate stats, deletion (`list_memories`, `stats`, `delete`)
-- **Consolidate** (roadmap): cross-bank knowledge links, deduplication, stale-memory archive — not yet implemented in this library
-- **Evolve** (roadmap): periodic re-embedding, confidence decay, temporal invalidation — not yet implemented in this library
+- **Typed events**: append-only event log of agent activity — `fix` / `feature` / `decision` with `worked`/`failed`/`partial` outcomes (`xmemory.events`)
+- **Precheck**: deterministic pre-action judgment (<100ms) warning when an approach already failed on the same files (`xmemory.judgment`)
+- **Consolidate** (v1): confidence-decay pass plus bank stats (`MemoryBank.consolidate`); dedup/archiving remain roadmap
+- **Evolve**: confidence decay pipeline (`MemoryBank.evolve`)
 
 ## Benchmarks
 
@@ -65,6 +67,8 @@ October 2026). These figures describe that deployment, not this package:
 | Archive rate | 29.86% |
 
 ## Quick Start
+
+**Fastest path (5 minutes, database to MCP server): see [docs/quickstart.md](docs/quickstart.md).**
 
 ```bash
 git clone https://github.com/SabaTech-dev/Saba-xMemory.git
@@ -108,6 +112,40 @@ for mem in hits.memories:
 | `list_memories(limit, offset, ...)` | Paginated listing with filters |
 | `stats()` | Aggregate statistics (counts, confidence distribution) |
 | `delete(memory_id)` | Delete a memory |
+| `consolidate()` | Consolidation pass v1: applies confidence decay (`evolve`) and returns post-pass stats |
+
+`xmemory.EventStore` / `xmemory.MemoryEvent` — append-only typed event log:
+
+| Member | Description |
+|--------|-------------|
+| `MemoryEvent(type, summary, outcome, ...)` | Typed event: `type ∈ {fix, feature, decision}`, `outcome ∈ {worked, failed, partial}`, `issue_id` groups attempts, `supersedes` retires an event (resolved at read, never rewritten) |
+| `EventStore.record(event)` | Append one event (never UPDATE/DELETE) |
+| `EventStore.list_events(type, issue_id, limit)` | Filtered listing, newest first |
+| `EventStore.recent_events(days)` | Events inside a time window (indexed scan) |
+| `EventStore.export_jsonl(path)` | Git-friendly JSONL export of the log |
+
+`xmemory.precheck(store, files, level)` — deterministic pre-action judgment:
+
+| Behavior | Description |
+|----------|-------------|
+| `failed_attempt` warn | A previous attempt failed on one of the given files |
+| `failed_attempt` block | 3+ failures on one file escalate when `level="block"` (`result.ok` becomes `False`) |
+| `churn` warn | 4+ events touching one file within the 7 most recent events |
+| Performance | p95 ≈ 2ms with 5,000 events (budget: <100ms); no LLM, no network |
+
+## MCP Server
+
+Expose the whole thing to any MCP-compatible agent over stdio:
+
+```bash
+export XMEMORY_DB_URL="postgresql://xmemory:xmemory@localhost:5432/xmemory"
+export XMEMORY_BANK_ID="my-agent"
+python -m xmemory.mcp_server    # or: xmemory-mcp (console script)
+```
+
+Tools: `retain`, `recall`, `consolidate`, `precheck`. Zero extra dependencies
+(JSON-RPC 2.0 over stdio). Client configuration example in
+[docs/quickstart.md](docs/quickstart.md).
 
 ### Example: Recall
 
@@ -162,6 +200,9 @@ rerank, graph expansion, `memory_links` navigation (schema exists in `sql/`).
 ## Roadmap
 
 ### v1.1 (Next)
+- [x] Typed events (fix/feature/decision) in an append-only store
+- [x] Deterministic pre-action precheck (<100ms)
+- [x] MCP stdio server (retain / recall / consolidate / precheck)
 - [ ] Improved LoCoMo score (target: 65%+)
 - [ ] Streaming recall for large result sets
 - [ ] Multi-modal memory (images, audio)
