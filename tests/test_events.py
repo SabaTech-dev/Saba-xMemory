@@ -5,8 +5,6 @@ Tests for typed agent events (fix/feature/decision) — event-sourced, append-on
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 

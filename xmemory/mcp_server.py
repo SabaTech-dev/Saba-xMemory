@@ -101,10 +101,6 @@ def _invalid_params(message: str) -> JsonRpcError:
     return JsonRpcError(-32602, message)
 
 
-def _event_to_dict(event) -> dict:
-    return event.to_dict()
-
-
 def _warning_to_dict(w) -> dict:
     return {
         "code": w.code,

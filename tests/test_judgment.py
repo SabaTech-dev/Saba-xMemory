@@ -9,8 +9,6 @@ import statistics
 import uuid
 from datetime import datetime, timedelta, timezone
 
-import pytest
-
 from xmemory.events import MemoryEvent
 from xmemory.judgment import (
     CHURN_WINDOW_COMMITS,
