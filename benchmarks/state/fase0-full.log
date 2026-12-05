@@ -1,0 +1,182 @@
+[run_full_once] serve :8009 no sano (http=000) — skip, reintento el próximo minuto 2026-11-12T21:35:01+00:00
+[run_full_once] serve :8009 no sano (http=000) — skip, reintento el próximo minuto 2026-11-12T21:36:01+00:00
+[run_full_once] serve :8009 no sano (http=000) — skip, reintento el próximo minuto 2026-11-12T21:37:01+00:00
+[run_full_once] serve :8009 no sano (http=000) — skip, reintento el próximo minuto 2026-11-12T21:38:01+00:00
+[run_full_once] serve :8009 no sano (http=000) — skip, reintento el próximo minuto 2026-11-12T21:39:01+00:00
+
+=== Topic 01: 488 QA items ===
+Ingested 10222 messages in 132.1s
+  [evermem-01] 100/488 QA done
+  [evermem-01] 200/488 QA done
+  [evermem-01] 300/488 QA done
+  [evermem-01] 400/488 QA done
+QA done in 3893.5s — accuracy: 17.83%
+
+=== Topic 02: 471 QA items ===
+Ingested 10106 messages in 113.8s
+  [evermem-02] 100/471 QA done
+
+=== Topic 01: 488 QA items ===
+Ingested 10222 messages in 145.4s
+  [evermem-01] 100/488 QA done
+  [evermem-01] 200/488 QA done
+  [evermem-01] 300/488 QA done
+  [evermem-01] 400/488 QA done
+QA done in 3912.4s — accuracy: 18.44%
+
+=== Topic 02: 471 QA items ===
+Ingested 10106 messages in 98.0s
+  [evermem-02] 100/471 QA done
+  [evermem-02] 200/471 QA done
+  [evermem-02] 300/471 QA done
+  [evermem-02] 400/471 QA done
+QA done in 3770.8s — accuracy: 21.44%
+
+=== Topic 03: 467 QA items ===
+Ingested 10638 messages in 167.6s
+  [evermem-03] 100/467 QA done
+  [evermem-03] 200/467 QA done
+  [evermem-03] 300/467 QA done
+  [evermem-03] 400/467 QA done
+QA done in 3795.4s — accuracy: 20.13%
+
+=== Topic 04: 481 QA items ===
+Ingested 10003 messages in 139.1s
+  [evermem-04] 100/481 QA done
+  [evermem-04] 200/481 QA done
+  [evermem-04] 300/481 QA done
+  [evermem-04] 400/481 QA done
+QA done in 3833.7s — accuracy: 20.37%
+
+=== Topic 05: 493 QA items ===
+Ingested 10054 messages in 186.2s
+  [evermem-05] 100/493 QA done
+  [evermem-05] 200/493 QA done
+  [evermem-05] 300/493 QA done
+  [evermem-05] 400/493 QA done
+QA done in 3942.5s — accuracy: 17.85%
+
+=== EverMemBench overall ===
+{
+  "overall": {
+    "total": 2400,
+    "correct": 471,
+    "accuracy": 19.62,
+    "answer_errors": 0,
+    "judge_errors": 0
+  },
+  "by_category": {
+    "mc": {
+      "total": 1638,
+      "correct": 265,
+      "accuracy": 16.2
+    },
+    "open_ended": {
+      "total": 762,
+      "correct": 206,
+      "accuracy": 27.0
+    }
+  }
+}
+Results saved: /home/joker/repos/Saba-xMemory-fase0/evalrun/results/evermembench_20261113_050031.json
+
+=== Conversation conv-26: 199 QA items ===
+Ingested 419 units in 6.4s
+  [locomo-conv-26] 100/199 QA done
+QA done in 1473.1s — accuracy: 56.78%
+
+=== Conversation conv-30: 105 QA items ===
+Ingested 369 units in 5.2s
+  [locomo-conv-30] 100/105 QA done
+QA done in 776.3s — accuracy: 67.62%
+
+=== Conversation conv-41: 193 QA items ===
+Ingested 663 units in 9.4s
+  [locomo-conv-41] 100/193 QA done
+QA done in 1451.2s — accuracy: 67.36%
+
+=== Conversation conv-42: 260 QA items ===
+Ingested 629 units in 9.1s
+  [locomo-conv-42] 100/260 QA done
+  [locomo-conv-42] 200/260 QA done
+QA done in 1926.9s — accuracy: 60.77%
+
+=== Conversation conv-43: 242 QA items ===
+Ingested 680 units in 13.3s
+  [locomo-conv-43] 100/242 QA done
+  [locomo-conv-43] 200/242 QA done
+QA done in 1811.8s — accuracy: 63.22%
+
+=== Conversation conv-44: 158 QA items ===
+Ingested 675 units in 10.1s
+  [locomo-conv-44] 100/158 QA done
+QA done in 1176.2s — accuracy: 60.13%
+
+=== Conversation conv-47: 190 QA items ===
+Ingested 689 units in 10.1s
+  [locomo-conv-47] 100/190 QA done
+QA done in 1390.6s — accuracy: 56.84%
+
+=== Conversation conv-48: 239 QA items ===
+Ingested 681 units in 10.5s
+  [locomo-conv-48] 100/239 QA done
+  [locomo-conv-48] 200/239 QA done
+QA done in 1764.6s — accuracy: 65.27%
+
+=== Conversation conv-49: 196 QA items ===
+Ingested 509 units in 7.8s
+  [locomo-conv-49] 100/196 QA done
+QA done in 1445.2s — accuracy: 63.27%
+
+=== Conversation conv-50: 204 QA items ===
+Ingested 568 units in 8.6s
+  [locomo-conv-50] 100/204 QA done
+  [locomo-conv-50] 200/204 QA done
+QA done in 1639.2s — accuracy: 69.12%
+
+=== LoCoMo overall ===
+{
+  "overall": {
+    "total": 1986,
+    "correct": 1249,
+    "accuracy": 62.89,
+    "answer_errors": 0,
+    "judge_errors": 0
+  },
+  "by_category": {
+    "adversarial": {
+      "total": 446,
+      "correct": 254,
+      "accuracy": 57.0
+    },
+    "multi_hop": {
+      "total": 282,
+      "correct": 144,
+      "accuracy": 51.1
+    },
+    "open_domain": {
+      "total": 96,
+      "correct": 36,
+      "accuracy": 37.5
+    },
+    "single_hop": {
+      "total": 841,
+      "correct": 666,
+      "accuracy": 79.2
+    },
+    "temporal": {
+      "total": 321,
+      "correct": 149,
+      "accuracy": 46.4
+    }
+  }
+}
+Results saved: /home/joker/repos/Saba-xMemory-fase0/evalrun/results/locomo_20261113_090940.json
+LongMemEval-S: 50 question(s), seed=271028
+  [ingest] 1 unit(s) truncated to 7000 chars (embed ctx limit)
+  [ingest] 1 unit(s) truncated to 7000 chars (embed ctx limit)
+  [ingest] 1 unit(s) truncated to 7000 chars (embed ctx limit)
+  [ingest] 1 unit(s) truncated to 7000 chars (embed ctx limit)
+  [ingest] 1 unit(s) truncated to 7000 chars (embed ctx limit)
+  [ingest] 1 unit(s) truncated to 7000 chars (embed ctx limit)
+  [ingest] 2 unit(s) truncated to 7000 chars (embed ctx limit)

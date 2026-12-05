@@ -1,0 +1,128 @@
+{
+  "benchmark": "longmemeval_s",
+  "mode": "smoke",
+  "limit": 3,
+  "seed": 271028,
+  "dataset": {
+    "url": "https://huggingface.co/datasets/xiaowu0162/longmemeval/resolve/main/longmemeval_s",
+    "sha256_16": "08d8dad4be43ee20",
+    "total_questions": 500,
+    "total_turns_full": 246930
+  },
+  "config": {
+    "git_sha": "46e4b7c",
+    "llm_base_url": "http://127.0.0.1:8009/v1",
+    "embed_base_url": "http://127.0.0.1:8006/v1",
+    "embed_model": "/home/joker/llm/models/embeddings/embeddinggemma-300m-qat-Q8_0.gguf",
+    "answer_model": "mi-qwen38-27b-coldfusion-q4km",
+    "judge_model": "mi-qwen38-27b-coldfusion-q4km",
+    "top_k": 20,
+    "qa_concurrency": 5,
+    "ingest_concurrency": 4
+  },
+  "run": {
+    "turns_ingested": 1449,
+    "ingest_s": 26.3,
+    "qa_s": 49.0,
+    "finished_at": "2026-11-11T22:39:45"
+  },
+  "summary": {
+    "overall": {
+      "total": 3,
+      "correct": 3,
+      "accuracy": 100.0,
+      "answer_errors": 0,
+      "judge_errors": 0
+    },
+    "by_category": {
+      "multi-session": {
+        "total": 2,
+        "correct": 2,
+        "accuracy": 100.0
+      },
+      "temporal-reasoning": {
+        "total": 1,
+        "correct": 1,
+        "accuracy": 100.0
+      }
+    },
+    "evidence_recall_at_k": {
+      "k": 20,
+      "total": 3,
+      "hits": 3,
+      "rate": 100.0
+    },
+    "latency_ms": {
+      "answer_p50_s": 47.4,
+      "answer_p95_s": 48.0
+    }
+  },
+  "records": [
+    {
+      "question_id": "982b5123_abs",
+      "question": "When did I book the Airbnb in Sacramento?",
+      "reference": "The information provided is not enough. You only mentioned booking Airbnb in San Francisco.",
+      "predicted": "Not mentioned.",
+      "correct": true,
+      "category": "temporal-reasoning",
+      "question_type": "temporal-reasoning",
+      "n_turns": 505,
+      "n_retrieved": 20,
+      "evidence_hit": true,
+      "recall_latency_ms": 364.4,
+      "answer_s": 47.4,
+      "ingest_s": null,
+      "error": false,
+      "judge_error": false
+    },
+    {
+      "question_id": "ba358f49_abs",
+      "question": "How old will Rachel be when I get married?",
+      "reference": "The information provided is not enough. You did not mention how old Rachel is right now, nor when will you get married.",
+      "predicted": "Not mentioned",
+      "correct": true,
+      "category": "multi-session",
+      "question_type": "multi-session",
+      "n_turns": 477,
+      "n_retrieved": 20,
+      "evidence_hit": true,
+      "recall_latency_ms": 388.1,
+      "answer_s": 46.8,
+      "ingest_s": null,
+      "error": false,
+      "judge_error": false
+    },
+    {
+      "question_id": "1192316e",
+      "question": "What is the total time it takes I to get ready and commute to work?",
+      "reference": "an hour and a half",
+      "predicted": "1 hour 30 minutes",
+      "correct": true,
+      "category": "multi-session",
+      "question_type": "multi-session",
+      "n_turns": 467,
+      "n_retrieved": 20,
+      "evidence_hit": true,
+      "recall_latency_ms": 408.2,
+      "answer_s": 48.0,
+      "ingest_s": null,
+      "error": false,
+      "judge_error": false
+    }
+  ],
+  "stack": {
+    "llm_base_url": "http://127.0.0.1:8009/v1",
+    "llm_model": "mi-qwen38-27b-coldfusion-q4km",
+    "judge_model": "mi-qwen38-27b-coldfusion-q4km",
+    "embed_base_url": "http://127.0.0.1:8006/v1",
+    "embed_model": "/home/joker/llm/models/embeddings/embeddinggemma-300m-qat-Q8_0.gguf",
+    "embed_dim": 768,
+    "top_k": 20,
+    "reranker": {
+      "enabled": true,
+      "base_url": "http://127.0.0.1:8005/v1",
+      "model": "/srv/llm-models/qmd/qwen3-reranker-0.6b-q8_0.gguf",
+      "top_n": 8
+    }
+  }
+}

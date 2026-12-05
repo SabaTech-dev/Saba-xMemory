@@ -1,0 +1,44 @@
+# Alfred Mission Control — jokerserver crontab
+# Migrated from VPS 2026-05-31 18:25 UTC | Cleaned: 2026-06-02
+
+
+# Config validation — diario 7:30 Madrid
+30 7 * * * /home/joker/.openclaw/scripts/validate-openclaw-config.sh >> /home/joker/.openclaw/.logs/validate-openclaw-config.log 2>&1
+0 2 * * * /home/joker/scripts/sabatrace-backup.sh >> /home/joker/backups/sabatrace/backup.log 2>&1
+*/30 * * * * cd /home/joker/scripts/lead-scraper && node osint-enricher.js >> /home/joker/logs/osint-enricher.log 2>&1
+0 3 * * * /home/joker/.openclaw/workspace-devops/scripts/docker-system-prune-weekly.sh >> /home/joker/.openclaw/workspace-devops/logs/docker-prune-cron.log 2>&1
+# Old disk cleanup — replaced by cleanup-disk.sh (Sundays 04:00 Madrid)
+# Workboard Health Check — cada 6h (minuto 5 para evitar colisiones)
+5 */6 * * * /home/joker/.openclaw/workspace/scripts/workboard-cron-wrapper.sh >/dev/null 2>&1
+# Disk alert check — cada 6h
+0 */6 * * * /home/joker/.openclaw/workspace-devops/scripts/disk-alert.sh >> /home/joker/.openclaw/workspace-devops/reports/disk-alert.log 2>&1
+# Disk trend tracker — hourly sample collection
+5 * * * * /home/joker/.openclaw/workspace-devops/scripts/disk-trend-tracker.sh >> /home/joker/.openclaw/workspace-devops/reports/disk-trend.log 2>&1
+0 8 * * * /usr/bin/python3 ~/.openclaw/workspace/scripts/cron-sla-monitor.py --telegram >> ~/.openclaw/workspace-devops/reports/cron-sla-monitor.log 2>&1
+41 14 * * * "/home/joker/.acme.sh"/acme.sh --cron --home "/home/joker/.acme.sh" > /dev/null
+*/15 * * * * /home/joker/scripts/cloudflare-ddns-update.sh >> /home/joker/logs/cf-ddns.log 2>&1
+2,12,22,32,42,52 * * * * cd /home/joker/scripts/lead-scraper && node qualify-with-qwen.js >> /home/joker/logs/qualifier-cron.log 2>&1
+
+# Disk cleanup — Weekly Sundays 04:00 Madrid
+30 2 * * 0 /home/joker/scripts/cleanup-disk.sh >> /home/joker/.openclaw/workspace-devops/logs/cleanup-disk-cron.log 2>&1
+# Workboard done-24h metric — 05:40 Madrid (antes del Day Wrap 05:50) para PDCA CHECK (card 61adf4d7)
+40 3 * * * /usr/bin/python3 /home/joker/.openclaw/workspace-devops/scripts/workboard-done-24h.py --append >> /home/joker/.openclaw/workspace-devops/reports/workboard-done-24h-cron.log 2>&1
+# vnic-healthcheck pull a wiki (card 3c9c65a6) — 07:10 Madrid = 05:10 UTC (post-run vnic 04:40 UTC, pre-brief)
+10 5 * * * /home/joker/.openclaw/workspace-devops/scripts/vnic-healthcheck/pull-healthcheck-to-wiki.sh >> /home/joker/.openclaw/workspace-devops/scripts/vnic-healthcheck/cron-pull.log 2>&1
+30 4 * * 0 /home/joker/.openclaw/workspace-devops/scripts/registry-gc-weekly.sh >> /home/joker/.openclaw/workspace-devops/logs/registry-gc-cron.log 2>&1
+# Trend instruments (RCA 77ac0037, devops 27-sep) — rollback: quitar estas 2 líneas + rm scripts rss-trend-sampler.sh trend-watchdog.sh
+15 * * * * RSS_SUSTAINED_COUNT=3 /home/joker/.openclaw/workspace-devops/scripts/rss-trend-sampler.sh >/dev/null 2>&1
+*/30 * * * * /home/joker/.openclaw/workspace-devops/scripts/trend-watchdog.sh >/dev/null 2>&1
+# Bundle-MCP rate alert (RCA 914cf9fe, devops 27-sep) — rollback: quitar línea + rm script
+*/10 * * * * /home/joker/.openclaw/workspace-devops/scripts/bundle-mcp-rate-alert.sh >/dev/null 2>&1
+# M4 watchdog salud real :8009 (card fec04fd0) — monitoreo read-only, NO toca la unit
+*/5 * * * * /usr/bin/python3 /home/joker/.openclaw/workspace-devops/scripts/gpu-vram-alert.py --star-only >> /home/joker/.openclaw/workspace-devops/logs/gpu-vram-alert-cron.log 2>&1
+# M6 readiness :8009 (card f6afbb31) — cron 1min + bucle interno 2x30s = cadencia ~30s; alerta notify-alfred si sin bind >=15min. Rollback: quitar estas 2 lineas + rm script
+* * * * * /home/joker/scripts/vllm-8009-readiness-monitor.sh >> /home/joker/.openclaw/workspace-devops/logs/vllm-8009-readiness-cron.log 2>&1
+
+# FILE-ORGANIZATION enforcement — guard diario 08:00 Madrid (orden Joker 25-oct: convención SIEMPRE) — rollback: quitar línea + rm workspace-devops/scripts/file-convention-guard.sh
+0 8 * * * /home/joker/.openclaw/workspace-devops/scripts/file-convention-guard.sh >/dev/null 2>&1
+# pg-backup freshness — check diario 08:10 (job gateway 'PostgreSQL Backup' retirado 25-oct; dumps nativos 00:00) — rollback: quitar línea + rm workspace-devops/scripts/pg-backup-freshness.sh
+10 8 * * * /home/joker/.openclaw/workspace-devops/scripts/pg-backup-freshness.sh >/dev/null 2>&1
+30 5 * * * /home/joker/scripts/engram-backup.sh >/dev/null 2>&1
+* * * * * bash /home/joker/repos/Saba-xMemory-fase0/benchmarks/run_full_once.sh >/dev/null 2>&1

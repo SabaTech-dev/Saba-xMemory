@@ -1,0 +1,17 @@
+[run_full_once] serve :8009 no sano (http=000) — skip, reintento el próximo minuto 2026-11-12T21:35:01+00:00
+[run_full_once] serve :8009 no sano (http=000) — skip, reintento el próximo minuto 2026-11-12T21:36:01+00:00
+[run_full_once] serve :8009 no sano (http=000) — skip, reintento el próximo minuto 2026-11-12T21:37:01+00:00
+[run_full_once] serve :8009 no sano (http=000) — skip, reintento el próximo minuto 2026-11-12T21:38:01+00:00
+[run_full_once] serve :8009 no sano (http=000) — skip, reintento el próximo minuto 2026-11-12T21:39:01+00:00
+
+=== Topic 01: 488 QA items ===
+Ingested 10222 messages in 132.1s
+  [evermem-01] 100/488 QA done
+  [evermem-01] 200/488 QA done
+  [evermem-01] 300/488 QA done
+  [evermem-01] 400/488 QA done
+QA done in 3893.5s — accuracy: 17.83%
+
+=== Topic 02: 471 QA items ===
+Ingested 10106 messages in 113.8s
+  [evermem-02] 100/471 QA done
